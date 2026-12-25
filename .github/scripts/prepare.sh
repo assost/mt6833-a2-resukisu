@@ -41,9 +41,9 @@ if [ "${MODE}" = stock ]; then
 fi
 
 # Real SUSFS v2.3.0, backported to the pinned A2 4.19 source tree.
-RESUKISU_COMMIT="34210a4dec297cb48ce4bfa1c5ba50a2f7d22641"
+RESUKISU_COMMIT="4ccbfff022d30158990098e915066f10dc273534"
 SUSFS_COMMIT="9892175b4acec7ee844e113b8d02c0f4d12cdfac"
-curl -fLSs "https://raw.githubusercontent.com/ReSukiSU/ReSukiSU/${RESUKISU_COMMIT}/kernel/setup.sh" | bash -s -- "${RESUKISU_COMMIT}"
+curl -fLSs "https://raw.githubusercontent.com/Baka-SU/BakaSU/${RESUKISU_COMMIT}/kernel/setup.sh" | bash -s -- "${RESUKISU_COMMIT}"
 test "$(git -C KernelSU rev-parse HEAD)" = "${RESUKISU_COMMIT}"
 SUSFS_DIR="$(mktemp -d "${DEPS}/susfs23.XXXXXX")"
 git -C "${SUSFS_DIR}" init -q

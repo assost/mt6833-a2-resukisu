@@ -60,6 +60,7 @@ PY
     if [ "${MODE}" = resukisu ]; then
         git -C KernelSU rev-parse HEAD
         grep 'SUSFS_VERSION "v2.3.0"' include/linux/susfs.h
+        grep -F "BakaSU" KernelSU/kernel/Kbuild
         test ! -f fs/susfs_api_compat.c
         sha256sum fs/susfs.c include/linux/susfs.h include/linux/susfs_def.h
         grep -n 'susfs_start_sdcard_monitor_fn\|susfs_run_extra_works\|susfs_set_hide_sus_mnts_for_non_su_procs' fs/susfs.c
