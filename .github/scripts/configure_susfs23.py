@@ -7,7 +7,7 @@ FEATURES = (
     "KSU", "KSU_SUSFS", "KSU_SUSFS_SUS_PATH", "KSU_SUSFS_SUS_MOUNT",
     "KSU_SUSFS_SUS_KSTAT", "KSU_SUSFS_SPOOF_UNAME", "KSU_SUSFS_ENABLE_LOG",
     "KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS", "KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG",
-    "KSU_SUSFS_OPEN_REDIRECT", "KSU_SUSFS_SUS_MAP",
+    "KSU_SUSFS_OPEN_REDIRECT", "KSU_SUSFS_SUS_MAP", "KSU_SUSFS_PRIORITY_UID_FILTER",
 )
 DISABLED = (
     "OPLUS_ROOT_CHECK", "OPLUS_EXECVE_BLOCK", "OPLUS_MOUNT_BLOCK", "OPLUS_SECURE_GUARD",
@@ -19,8 +19,8 @@ DISABLED = (
 
 def configure(root):
     header = (root / "include/linux/susfs.h").read_text()
-    if '#define SUSFS_VERSION "v2.3.0"' not in header:
-        raise SystemExit("Expected the pinned, real SUSFS v2.3.0 source")
+    if '#define SUSFS_VERSION "v2.4.0"' not in header:
+        raise SystemExit("Expected the pinned, real SUSFS v2.4.0 source")
     kconfig = (root / "KernelSU/kernel/Kconfig").read_text()
     for feature in FEATURES[1:]:
         if not re.search(r"^config " + feature + r"$", kconfig, re.M):
@@ -31,17 +31,17 @@ def configure(root):
     defconfig = root / "arch/arm64/configs/k6833v1_64_k419_defconfig"
     text = defconfig.read_text()
     names = set(FEATURES + DISABLED)
-    marker = "# SUSFS v2.3.0: deprecated v1.5 features are not reused."
+    marker = "# SUSFS v2.4.0: deprecated v1.5 features are not reused."
     lines = [line for line in text.splitlines()
              if line != marker and not any(line.startswith("CONFIG_" + name + "=") or
                         line == "# CONFIG_" + name + " is not set" for name in names)]
     while lines and not lines[-1].strip():
         lines.pop()
-    lines += ["", "# SUSFS v2.3.0: deprecated v1.5 features are not reused."]
+    lines += ["", "# SUSFS v2.4.0: deprecated v1.5 features are not reused."]
     lines += ["CONFIG_" + name + "=y" for name in FEATURES]
     lines += ["# CONFIG_" + name + " is not set" for name in DISABLED]
     defconfig.write_text("\n".join(lines).rstrip() + "\n")
-    print("Configured actual SUSFS v2.3.0 features; LTO/CFI untouched")
+    print("Configured actual SUSFS v2.4.0 features; LTO/CFI untouched")
 
 if __name__ == "__main__":
     configure(Path.cwd())

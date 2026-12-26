@@ -1,0 +1,108 @@
+diff --git a/block/ioprio.c b/block/ioprio.c
+index f982108..2001751 100644
+--- a/block/ioprio.c
++++ b/block/ioprio.c
+@@ -29,10 +29,13 @@
+ #include <linux/sched/user.h>
+ #include <linux/sched/task.h>
+ #include <linux/syscalls.h>
+ #include <linux/security.h>
+ #include <linux/pid_namespace.h>
++#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
++extern bool susfs_is_priority_uid_filtered(uid_t uid);
++#endif
+ 
+ int set_task_ioprio(struct task_struct *task, int ioprio)
+ {
+ 	int err;
+ 	struct io_context *ioc;
+@@ -129,11 +132,19 @@ SYSCALL_DEFINE3(ioprio_set, int, which, int, who, int, ioprio)
+ 			if (!uid_valid(uid))
+ 				break;
+ 			if (!who)
+ 				user = current_user();
+ 			else
++#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
++				if (current_uid().val >= 10000 &&
++				    susfs_is_priority_uid_filtered(uid.val))
++					break;
++
++				user = find_user(uid);
++#else
+ 				user = find_user(uid);
++#endif
+ 
+ 			if (!user)
+ 				break;
+ 
+ 			for_each_process_thread(g, p) {
+@@ -219,11 +230,19 @@ SYSCALL_DEFINE2(ioprio_get, int, which, int, who)
+ 		case IOPRIO_WHO_USER:
+ 			uid = make_kuid(current_user_ns(), who);
+ 			if (!who)
+ 				user = current_user();
+ 			else
++#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
++				if (current_uid().val >= 10000 &&
++				    susfs_is_priority_uid_filtered(uid.val))
++					break;
++
++				user = find_user(uid);
++#else
+ 				user = find_user(uid);
++#endif
+ 
+ 			if (!user)
+ 				break;
+ 
+ 			for_each_process_thread(g, p) {
+diff --git a/kernel/sys.c b/kernel/sys.c
+index 1058821..5723a48 100644
+--- a/kernel/sys.c
++++ b/kernel/sys.c
+@@ -30,10 +30,13 @@
+ #include <linux/signal.h>
+ #include <linux/cn_proc.h>
+ #include <linux/getcpu.h>
+ #include <linux/task_io_accounting_ops.h>
+ #include <linux/seccomp.h>
++#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
++extern bool susfs_is_priority_uid_filtered(uid_t uid);
++#endif
+ #include <linux/cpu.h>
+ #include <linux/personality.h>
+ #include <linux/ptrace.h>
+ #include <linux/fs_struct.h>
+ #include <linux/file.h>
+@@ -244,10 +247,15 @@ SYSCALL_DEFINE3(setpriority, int, which, int, who, int, niceval)
+ 		uid = make_kuid(cred->user_ns, who);
+ 		user = cred->user;
+ 		if (!who)
+ 			uid = cred->uid;
+ 		else if (!uid_eq(uid, cred->uid)) {
++#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
++			if (cred->uid.val >= 10000 &&
++			    susfs_is_priority_uid_filtered(uid.val))
++				goto out_unlock;
++#endif
+ 			user = find_user(uid);
+ 			if (!user)
+ 				goto out_unlock;	/* No processes for this user */
+ 		}
+ 		do_each_thread(g, p) {
+@@ -320,10 +328,15 @@ SYSCALL_DEFINE2(getpriority, int, which, int, who)
+ 		uid = make_kuid(cred->user_ns, who);
+ 		user = cred->user;
+ 		if (!who)
+ 			uid = cred->uid;
+ 		else if (!uid_eq(uid, cred->uid)) {
++#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
++			if (cred->uid.val >= 10000 &&
++			    susfs_is_priority_uid_filtered(uid.val))
++				goto out_unlock;
++#endif
+ 			user = find_user(uid);
+ 			if (!user)
+ 				goto out_unlock;	/* No processes for this user */
+ 		}
+ 		do_each_thread(g, p) {

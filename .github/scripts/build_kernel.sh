@@ -59,7 +59,7 @@ PY
     git rev-parse HEAD
     if [ "${MODE}" = resukisu ]; then
         git -C KernelSU rev-parse HEAD
-        grep 'SUSFS_VERSION "v2.3.0"' include/linux/susfs.h
+        grep 'SUSFS_VERSION "v2.4.0"' include/linux/susfs.h
         grep -F "BakaSU" KernelSU/kernel/Kbuild
         test ! -f fs/susfs_api_compat.c
         sha256sum fs/susfs.c include/linux/susfs.h include/linux/susfs_def.h

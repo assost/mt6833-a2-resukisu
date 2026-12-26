@@ -40,23 +40,24 @@ if [ "${MODE}" = stock ]; then
     exit 0
 fi
 
-# Real SUSFS v2.3.0, backported to the pinned A2 4.19 source tree.
+# Real SUSFS v2.4.0, backported to the pinned A2 4.19 source tree.
 RESUKISU_COMMIT="4ccbfff022d30158990098e915066f10dc273534"
-SUSFS_COMMIT="9892175b4acec7ee844e113b8d02c0f4d12cdfac"
+SUSFS_COMMIT="10182e277155b9b9f3875f1578711ab87da3c991"
 curl -fLSs "https://raw.githubusercontent.com/Baka-SU/BakaSU/${RESUKISU_COMMIT}/kernel/setup.sh" | bash -s -- "${RESUKISU_COMMIT}"
 test "$(git -C KernelSU rev-parse HEAD)" = "${RESUKISU_COMMIT}"
-SUSFS_DIR="$(mktemp -d "${DEPS}/susfs23.XXXXXX")"
+SUSFS_DIR="$(mktemp -d "${DEPS}/susfs24.XXXXXX")"
 git -C "${SUSFS_DIR}" init -q
 git -C "${SUSFS_DIR}" remote add origin https://gitlab.com/simonpunk/susfs4ksu.git
 git -C "${SUSFS_DIR}" fetch --depth 1 origin "${SUSFS_COMMIT}"
 git -C "${SUSFS_DIR}" checkout --detach FETCH_HEAD
 test "$(git -C "${SUSFS_DIR}" rev-parse HEAD)" = "${SUSFS_COMMIT}"
-grep -q '#define SUSFS_VERSION "v2.3.0"' "${SUSFS_DIR}/kernel_patches/include/linux/susfs.h"
+grep -q '#define SUSFS_VERSION "v2.4.0"' "${SUSFS_DIR}/kernel_patches/include/linux/susfs.h"
 cp -a "${SUSFS_DIR}/kernel_patches/fs/." fs/
 cp -a "${SUSFS_DIR}/kernel_patches/include/linux/." include/linux/
-git apply --whitespace=nowarn "${ROOT}/.github/scripts/susfs-2.3-core.patch"
+git apply --whitespace=nowarn "${ROOT}/.github/scripts/susfs-2.4-core.patch"
 git apply --whitespace=nowarn "${ROOT}/.github/scripts/a2-susfs-2.3.patch"
+git apply --whitespace=nowarn "${ROOT}/.github/scripts/priority-uid-hooks-v24.patch"
 python3 "${ROOT}/.github/scripts/fix_missing_vendor.py" --restored-vendor
 python3 "${ROOT}/.github/scripts/configure_susfs23.py"
-echo "SUSFS source commit: ${SUSFS_COMMIT}; version v2.3.0; A2 4.19 port"
+echo "SUSFS source commit: ${SUSFS_COMMIT}; version v2.4.0; A2 4.19 port"
 sha256sum fs/susfs.c include/linux/susfs.h include/linux/susfs_def.h
