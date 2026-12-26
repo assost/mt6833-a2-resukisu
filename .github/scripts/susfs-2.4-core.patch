@@ -178,6 +178,17 @@
  			entry->target_dev == inode->i_sb->s_dev)
  		{
  			SUSFS_LOGI("spoof maps ino/dev/name for redirected path: '%s'\n",
+@@ -828,5 +833,10 @@ bool susfs_is_uid_allowed_for_sus_path(uid_t uid) {
+ }
+ #endif // #ifdef CONFIG_KSU_SUSFS_SUS_PATH
+ 
++/* Legacy A2 readdir hooks call this helper. */
++int susfs_get_data_path(struct path *path) {
++	return kern_path("/data", LOOKUP_FOLLOW, path);
++}
++
+ /* sus_mount */
+ #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 @@ -2368,179 +2372,168 @@
  	SUSFS_LOGI("CMD_SUSFS_SHOW_VERSION -> ret: %d\n", info.err);
  }
