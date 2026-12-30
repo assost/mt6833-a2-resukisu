@@ -116,6 +116,8 @@ if [ "${MODE}" = resukisu ]; then
     grep -q 'my_write_context' out/vmlinux.symbols
     grep -q 'my_sel_open_handle_status' out/vmlinux.symbols
     grep -q 'my_write_access' out/vmlinux.symbols
+    grep -q 'will initialize on first status open' KernelSU/kernel/feature/selinux_hide/selinux_hide.c
+    grep -q 'bool is_app = ksu_get_uid_t(current_uid()) >= 10000' KernelSU/kernel/feature/selinux_hide/selinux_hide_auto.c
     ! grep -q '^CONFIG_IKCONFIG_PROC=y' out/kernel.config
 fi
 

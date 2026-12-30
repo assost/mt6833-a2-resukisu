@@ -57,12 +57,15 @@ cp -a "${SUSFS_DIR}/kernel_patches/include/linux/." include/linux/
 git apply --whitespace=nowarn "${ROOT}/.github/scripts/susfs-2.4-core.patch"
 git apply --whitespace=nowarn "${ROOT}/.github/scripts/a2-susfs-2.3.patch"
 git apply --whitespace=nowarn "${ROOT}/.github/scripts/priority-uid-hooks-v24.patch"
+git apply --whitespace=nowarn "${ROOT}/.github/scripts/selinux_status_late_init.patch"
 # BakaSU must use its full auto SELinux-hide path, not the SUSFS 2.3 manual fallback.
 if grep -q "ksu_selinux_hide_running" security/selinux/hooks.c; then
     echo "unexpected SELinux manual-hide marker; BakaSU would choose the simplified path" >&2
     exit 1
 fi
 test -f KernelSU/kernel/feature/selinux_hide/selinux_hide_auto.c
+grep -q "fake status will initialize on first status open" KernelSU/kernel/feature/selinux_hide/selinux_hide.c
+grep -q "bool is_app = ksu_get_uid_t(current_uid()) >= 10000" KernelSU/kernel/feature/selinux_hide/selinux_hide_auto.c
 grep -q "susfs_symbol_is_hidden" kernel/kallsyms.c
 python3 "${ROOT}/.github/scripts/fix_missing_vendor.py" --restored-vendor
 python3 "${ROOT}/.github/scripts/configure_susfs23.py"

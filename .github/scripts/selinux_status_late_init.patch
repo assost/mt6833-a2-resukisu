@@ -1,0 +1,56 @@
+diff --git a/KernelSU/kernel/feature/selinux_hide/selinux_hide.c b/KernelSU/kernel/feature/selinux_hide/selinux_hide.c
+index aa901971..e1de97b5 100644
+--- a/KernelSU/kernel/feature/selinux_hide/selinux_hide.c
++++ b/KernelSU/kernel/feature/selinux_hide/selinux_hide.c
+@@ -158,14 +158,16 @@ void ksu_selinux_hide_handle_second_stage()
+ 
+ void ksu_selinux_hide_handle_post_fs_data()
+ {
++    if (fake_status) {
+ #ifdef KSU_COMPAT_USE_STATIC_KEY
+-    static_key_disable(&fake_status_initialize_key.key);
++        static_key_disable(&fake_status_initialize_key.key);
+ #else
+-    fake_status_initialize_key = true;
++        fake_status_initialize_key = true;
+ #endif
+-    if (!fake_status) {
+-        pr_err("selinux_hide: fake status is not initialized after post-fs-data!\n");
++        return;
+     }
++
++    pr_info("selinux_hide: fake status will initialize on first status open\n");
+ }
+ 
+ void __init ksu_selinux_hide_init()
+diff --git a/KernelSU/kernel/feature/selinux_hide/selinux_hide_auto.c b/KernelSU/kernel/feature/selinux_hide/selinux_hide_auto.c
+index 5ee0c697..33674c48 100644
+--- a/KernelSU/kernel/feature/selinux_hide/selinux_hide_auto.c
++++ b/KernelSU/kernel/feature/selinux_hide/selinux_hide_auto.c
+@@ -605,12 +605,22 @@ typedef int (*sel_open_handle_status_fn)(struct inode *inode, struct file *filp)
+ static sel_open_handle_status_fn orig_sel_open_handle_status, *sel_open_handle_status_slot;
+ static int my_sel_open_handle_status(struct inode *inode, struct file *filp)
+ {
+-    if (likely(ksu_get_uid_t(current_uid()) >= 10000 && ksu_selinux_hide_enabled)) {
+-        void *data = fake_status;
+-        if (data) {
+-            filp->private_data = data;
++    bool is_app = ksu_get_uid_t(current_uid()) >= 10000;
++
++    if (likely(is_app && ksu_selinux_hide_enabled)) {
++        if (fake_status) {
++            filp->private_data = fake_status;
+             return 0;
+         }
++
++        int ret = orig_sel_open_handle_status(inode, filp);
++        if (ret)
++            return ret;
++
++        initialize_fake_status();
++        if (fake_status)
++            filp->private_data = fake_status;
++        return 0;
+     }
+ 
+     int ret = orig_sel_open_handle_status(inode, filp);
