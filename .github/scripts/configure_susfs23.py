@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Select the real SUSFS 2.3 feature set without deprecated 1.5 options."""
+"""Select the real SUSFS 2.4 feature set and hide app-visible config exposure."""
 import re
 from pathlib import Path
 
@@ -15,6 +15,8 @@ DISABLED = (
     "KSU_SUSFS_AUTO_ADD_SUS_KSU_DEFAULT_MOUNT", "KSU_SUSFS_AUTO_ADD_SUS_BIND_MOUNT",
     "KSU_SUSFS_TRY_UMOUNT", "KSU_SUSFS_AUTO_ADD_TRY_UMOUNT_FOR_BIND_MOUNT",
     "KSU_SUSFS_SUS_OVERLAYFS", "KSU_SUSFS_SUS_SU",
+    # /proc/config.gz is readable by app UIDs; embedded IKCONFIG stays enabled.
+    "IKCONFIG_PROC",
 )
 
 def configure(root):
@@ -41,7 +43,7 @@ def configure(root):
     lines += ["CONFIG_" + name + "=y" for name in FEATURES]
     lines += ["# CONFIG_" + name + " is not set" for name in DISABLED]
     defconfig.write_text("\n".join(lines).rstrip() + "\n")
-    print("Configured actual SUSFS v2.4.0 features; LTO/CFI untouched")
+    print("Configured actual SUSFS v2.4.0 features with IKCONFIG_PROC disabled; LTO/CFI untouched")
 
 if __name__ == "__main__":
     configure(Path.cwd())

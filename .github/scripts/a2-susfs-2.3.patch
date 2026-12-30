@@ -2398,55 +2398,77 @@ index e7d3edaa..d2c8eab1 100644
  	 * Many userspace utilities consider an FSID of 0 invalid.
  	 * Always return at least 1 from get_anon_bdev.
 diff --git a/kernel/kallsyms.c b/kernel/kallsyms.c
-index b8ec1dbd..7150babd 100644
 --- a/kernel/kallsyms.c
 +++ b/kernel/kallsyms.c
-@@ -24,6 +24,9 @@
+@@ -24,6 +24,10 @@
  #include <linux/filter.h>
  #include <linux/ftrace.h>
  #include <linux/compiler.h>
 +#ifdef CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS
++#include <linux/cred.h>
 +#include <linux/susfs_def.h>
 +#endif
  
  /*
   * These will be re-linked against their real values
-@@ -657,8 +660,36 @@ static int s_show(struct seq_file *m, void *p)
- 		seq_printf(m, "%px %c %s\t[%s]\n", value,
- 			   type, iter->name, iter->module_name);
- 	} else
-+#ifndef CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS
- 		seq_printf(m, "%px %c %s\n", value,
- 			   iter->type, iter->name);
-+#else
-+	{
-+		if (susfs_starts_with(iter->name, "ksu_") ||
-+			susfs_starts_with(iter->name, "__ksu_") ||
-+			susfs_starts_with(iter->name, "susfs_") ||
-+			susfs_starts_with(iter->name, "ksud") ||
-+			susfs_starts_with(iter->name, "is_ksu_") ||
-+			susfs_starts_with(iter->name, "is_manager_") ||
-+			susfs_starts_with(iter->name, "escape_to_") ||
-+			susfs_starts_with(iter->name, "setup_selinux") ||
-+			susfs_starts_with(iter->name, "track_throne") ||
-+			susfs_starts_with(iter->name, "on_post_fs_data") ||
-+			susfs_starts_with(iter->name, "try_umount") ||
-+			susfs_starts_with(iter->name, "kernelsu") ||
-+			susfs_starts_with(iter->name, "__initcall__kmod_kernelsu") ||
-+			susfs_starts_with(iter->name, "apply_kernelsu") ||
-+			susfs_starts_with(iter->name, "handle_sepolicy") ||
-+			susfs_starts_with(iter->name, "getenforce") ||
-+			susfs_starts_with(iter->name, "setenforce") ||
-+			susfs_starts_with(iter->name, "is_zygote"))
-+		{
-+			return 0;
-+		}
-+		seq_printf(m, "%px %c %s\n", value,
-+			   iter->type, iter->name);
-+	}
-+#endif
- 	return 0;
+@@ -634,6 +638,46 @@
+ {
  }
+ 
++#ifdef CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS
++static bool susfs_has_bounded_token(const char *name, const char *token)
++{
++	size_t token_len = strlen(token);
++	const char *p = name;
++
++	while ((p = strstr(p, token)) != NULL) {
++		bool left_boundary = (p == name || p[-1] == '_');
++		char right = p[token_len];
++
++		if (left_boundary &&
++		    (right == '\0' || right == '_' || right == '$' || right == '.'))
++			return true;
++		p++;
++	}
++	return false;
++}
++
++static bool susfs_symbol_is_hidden(const char *name)
++{
++	static const char * const substrings[] = {
++		"susfs", "kernelsu", "ksud", "selinux_hide", "fake_status",
++		"backup_policydb", "backup_sidtab", "sulog", "throne",
++		"sucompat", "app_profile", "allowlist",
++		"my_write_context", "my_write_access", "my_sel_open_handle_status",
++		"my_setprocattr", "my_inode_setxattr", "selinux_hide_init_setxattr",
++		"hook_selinux_status_open", "initialize_fake_status",
++	};
++	size_t i;
++
++	if (susfs_has_bounded_token(name, "ksu"))
++		return true;
++	for (i = 0; i < ARRAY_SIZE(substrings); i++) {
++		if (strstr(name, substrings[i]))
++			return true;
++	}
++	return false;
++}
++#endif
++
+ static int s_show(struct seq_file *m, void *p)
+ {
+ 	void *value;
+@@ -642,6 +686,11 @@
+ 	/* Some debugging symbols have no name.  Ignore them. */
+ 	if (!iter->name[0])
+ 		return 0;
++
++#ifdef CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS
++	if (current_uid().val >= 10000 && susfs_symbol_is_hidden(iter->name))
++		return 0;
++#endif
+ 
+ 	value = iter->show_value ? (void *)iter->value : NULL;
  
 diff --git a/kernel/reboot.c b/kernel/reboot.c
 index 3a87fee4..450f1040 100644
@@ -2598,17 +2620,3 @@ index d4c4bbae..27847f7a 100644
  	if (rc)
  		audit_log_format(ab, " tsid=%d", tsid);
  	else {
-diff --git a/security/selinux/hooks.c b/security/selinux/hooks.c
-index 7fb79068..b214f21e 100755
---- a/security/selinux/hooks.c
-+++ b/security/selinux/hooks.c
-@@ -101,6 +101,9 @@
- #include "avc_ss.h"
- 
- struct selinux_state selinux_state;
-+#ifdef CONFIG_KSU_SUSFS
-+extern bool ksu_selinux_hide_running __read_mostly;
-+#endif // #ifdef CONFIG_KSU_SUSFS
- 
- /* SECMARK reference count */
- static atomic_t selinux_secmark_refcount = ATOMIC_INIT(0);
