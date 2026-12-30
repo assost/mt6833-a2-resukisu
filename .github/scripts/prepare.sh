@@ -66,5 +66,9 @@ test -f KernelSU/kernel/feature/selinux_hide/selinux_hide_auto.c
 grep -q "susfs_symbol_is_hidden" kernel/kallsyms.c
 python3 "${ROOT}/.github/scripts/fix_missing_vendor.py" --restored-vendor
 python3 "${ROOT}/.github/scripts/configure_susfs23.py"
+if grep -Eq '^[[:space:]]*select[[:space:]]+IKCONFIG_PROC[[:space:]]*$' drivers/misc/mediatek/Kconfig.default; then
+    echo "MTK Kconfig still forces IKCONFIG_PROC" >&2
+    exit 1
+fi
 echo "SUSFS source commit: ${SUSFS_COMMIT}; version v2.4.0; A2 4.19 port"
 sha256sum fs/susfs.c include/linux/susfs.h include/linux/susfs_def.h

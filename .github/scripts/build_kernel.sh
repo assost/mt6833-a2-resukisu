@@ -22,6 +22,11 @@ export KBUILD_BUILD_VERSION=1
 export TMPDIR="$(pwd)/.build-deps"
 mkdir -p "${TMPDIR}" out
 
+if [ "${MODE}" = resukisu ] && grep -Eq '^[[:space:]]*select[[:space:]]+IKCONFIG_PROC[[:space:]]*$' drivers/misc/mediatek/Kconfig.default; then
+    echo "MTK Kconfig still forces IKCONFIG_PROC; rooted build would expose /proc/config.gz" >&2
+    exit 1
+fi
+
 # Bind the seven drivers into this Image before compilation.
 python3 .github/scripts/integrate_builtin_connectivity.py
 # Patch the restored vendor alias without changing the pinned vendor cache.

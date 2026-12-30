@@ -43,7 +43,20 @@ def configure(root):
     lines += ["CONFIG_" + name + "=y" for name in FEATURES]
     lines += ["# CONFIG_" + name + " is not set" for name in DISABLED]
     defconfig.write_text("\n".join(lines).rstrip() + "\n")
-    print("Configured actual SUSFS v2.4.0 features with IKCONFIG_PROC disabled; LTO/CFI untouched")
+
+    kconfig_default = root / "drivers/misc/mediatek/Kconfig.default"
+    source = kconfig_default.read_text()
+    kept = []
+    removed = 0
+    for line in source.splitlines(keepends=True):
+        if re.fullmatch(r"[ \t]*select[ \t]+IKCONFIG_PROC[ \t]*", line.rstrip("\r\n")):
+            removed += 1
+            continue
+        kept.append(line)
+    if removed != 1:
+        raise SystemExit(f"Expected one MTK IKCONFIG_PROC selector, found {removed}")
+    kconfig_default.write_text("".join(kept))
+    print("Configured actual SUSFS v2.4.0 features; removed the MTK selector that forced IKCONFIG_PROC; LTO/CFI untouched")
 
 if __name__ == "__main__":
     configure(Path.cwd())
